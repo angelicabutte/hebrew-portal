@@ -143,18 +143,40 @@ dialog.wide{width:min(1180px,calc(100vw - 12px));padding:18px 12px}
 #print{display:none}
 @media print{@page{size:letter landscape;margin:.5in}html,body{background:#fff!important;padding:0}body>*:not(#print){display:none!important}#print{display:block}.cert{break-after:page;break-inside:avoid;box-sizing:border-box;height:7.3in;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}.cert:last-child{break-after:auto}.cert h2{font-size:40px}.cert h3{font-size:68px}.cert p{font-size:20px}.cert .c4{font-size:34px}.cert .c5{font-size:17px;max-width:8in}.c2 svg{width:150px;height:150px}.c6{width:7in}}
 @media(prefers-reduced-motion:reduce){.fly{display:none}*{animation:none!important;transition:none!important}}
+
+/* ---------- simple kid view ---------- */
+.kidv main,.pickv main{display:flex;flex-direction:column}
+.kidv #title svg{max-width:270px}
+#peek,#cous,#more,#seekid{display:none}
+.kidv #duty{order:1}.kidv #kids{order:2}.kidv #cous{order:3}.kidv .play{order:4}.kidv #more{order:5}.kidv #crew{order:6}.kidv .foot{order:7}
+.kidv #duty{margin:12px 0 14px}.kidv #cous,.kidv #more{display:block;width:100%;margin:14px 0 0;background:#1b2150;color:var(--ink,#fff)}
+.kidv .play{margin:14px 0 0}.kidv #more{margin-top:10px;background:none;color:var(--soft)}
+.kidv #nomb,.kidv .kid .job.todo,.kidv dialog .sw,.kidv dialog #pl,.kidv dialog #edit,.kidv dialog #se1,.kidv dialog [data-del]{display:none}
+.kidv:not(.moreon) #crew,.kidv:not(.moreon) #jbb,.kidv:not(.moreon) #awb,.kidv:not(.moreon) #sbb,.kidv:not(.moreon) #hsb,.kidv:not(.moreon) #chb{display:none}
+.kidv #sob{grid-column:1/-1}.kidv.moreon #sob{grid-column:auto}
+.noadm #goals,.noadm #paste,.noadm #copy,.noadm #addKid,.noadm #prac,.kidv #goals,.kidv #paste,.kidv #copy,.kidv #addKid,.kidv #prac,.kidv #inv{display:none}
+.adm:not(.kidv):not(.pickv) #seekid{display:inline-block}
+.kidv #peek{display:block;order:0;width:100%;margin:12px 0 0;background:var(--gold);color:#1b1300}
+.kidv:not(.peeking) #peek{display:none}
+.pickv main>*{display:none!important}.pickv main>#kids{display:block!important}
+.whop{text-align:center;padding:18px 0}.whop h2{font-size:30px;margin:0 0 4px}.whop .pk{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 22px}
+.whop .pk button{background:var(--panel);border:3px solid var(--c);border-radius:22px;padding:12px;font:400 21px var(--show);color:var(--c)}.whop .pk svg{display:block;width:84px;margin:0 auto 6px;overflow:visible}
+.whop .chips{justify-content:center;margin-top:8px}
+@media print{.kidv main,.pickv main{display:none!important}}
 </style>
 </head>
 <body>
 <header><button id="title" aria-label="Mittens and Crabs, a cousin quest"></button></header>
 <div id="status" role="status" hidden></div>
 <main>
+<button id="peek"></button>
 <section id="duty" hidden></section>
 <section id="crew" hidden></section>
 <button class="neon" id="nomb" style="--c:#ffc928" hidden></button>
 <div class="play"><button class="neon" id="scb" style="--c:#fff;grid-column:1/-1">Schedule</button><button class="neon" id="jbb" style="--c:#b277ff;grid-column:1/-1">Toranut</button><button class="neon" id="awb">Awards show</button><button class="neon" id="sob" style="--c:#ff3d9a">Shout-out</button><button class="neon" id="sbb" style="--c:#ffc928">Star board and pies</button><button class="neon" id="hsb" style="--c:#2edb84">High scores</button><button class="neon" id="chb" style="--c:#ff6fb5;grid-column:1/-1">Cheers</button><button class="gold" id="fin" style="grid-column:1/-1" hidden>The Grand Finale</button></div>
 <div id="kids"><div class="empty">Loading…</div></div>
-<div class="foot"><button class="ghost" id="inv">Invite the family</button><button class="ghost" id="goals">Set goals</button><button class="ghost" id="paste">Paste a list</button><button class="ghost" id="copy">Copy all notes</button><button class="ghost" id="addKid">Add a cousin</button><button class="ghost" id="lock"></button><button class="ghost" id="me"></button><button class="ghost" id="snd"></button><button class="ghost" id="prac">Grown-ups play pinball</button></div>
+<button id="cous"></button><button id="more"></button>
+<div class="foot"><button class="ghost" id="seekid">See what a kid sees</button><button class="ghost" id="inv">Invite the family</button><button class="ghost" id="goals">Set goals</button><button class="ghost" id="paste">Paste a list</button><button class="ghost" id="copy">Copy all notes</button><button class="ghost" id="addKid">Add a cousin</button><button class="ghost" id="lock"></button><button class="ghost" id="me"></button><button class="ghost" id="snd"></button><button class="ghost" id="prac">Grown-ups play pinball</button></div>
 </main>
 <dialog id="dlg"></dialog>
 <div id="pin" hidden><div id="pinTop"><div><span id="pinWho"></span><small id="pinInfo"></small></div><button class="ghost" id="pinX">Close</button></div><div id="pinBox"><canvas id="pinC" width="720" height="1292" aria-label="Pinball table"></canvas><div id="pinMsg"></div></div></div>
@@ -237,18 +259,27 @@ const rnd=i=>Math.abs(Math.sin(i*127.1+3)*43758.5)%1;
 function renderCrew(){const list=kids(),el=$("#crew"),c=cfg();el.hidden=!list.length;if(!list.length)return;const all=sum(list.flatMap(k=>starsOf(k.id))),f=Math.min(1,all/c.crew);
   const cols=list.flatMap(k=>Array(Math.max(1,Math.round(total(k.id)/Math.max(1,all)*40))).fill(k.color));
   el.innerHTML=`<button id="jarB" aria-label="Shake the crew jar">${jar(f,cols)}</button>`+`<div><h2>Crew jar</h2><div class="num">${all}<small> of ${c.crew}</small></div><ul class="perks">${PERKS.map(([p,t])=>`<li class="${f>=p?"got":""}">${Math.ceil(p*c.crew)}: ${t}</li>`).join("")}<li class="${f>=1?"got":""}">${c.crew}: ${esc(c.prize)}</li></ul></div>`}
+// ---------- simple view: a kid's phone opens on just that kid ----------
+let peek="",allCous=false,moreOn=false;
+const viewKid=()=>{if(peek)return kids().find(k=>k.id===peek);if(admin())return null;const w=whoAmI();return w?kidNamed(w):null};
+const needPick=()=>!me&&!admin()&&!peek&&kids().length>0;
+function pickHtml(){return `<div class="whop"><h2>Who are you?</h2><p>Tap your name. This phone will remember.</p><div class="pk">${kids().map(k=>`<button data-iam="${esc(k.name)}" style="--c:${k.color}">${portrait(k)}${esc(k.name)}</button>`).join("")}</div><div class="lab">Grown-ups</div><div class="chips">${ADULTS.map(p=>`<button data-iam="${esc(p)}" style="border:2px solid ${pcol(p)}">${esc(p)}</button>`).join("")}<button data-iam="">Someone else</button></div></div>`}
+function setView(){const vk=ready?viewKid():null,b=document.body.classList;b.toggle("kidv",!!vk);b.toggle("peeking",!!peek);b.toggle("moreon",moreOn);b.toggle("adm",ready&&admin());b.toggle("noadm",ready&&!admin());b.toggle("pickv",ready&&needPick());
+  $("#cous").textContent=allCous?"Just show me":"See all the cousins";$("#more").textContent=moreOn?"Show less":"More fun stuff";$("#peek").textContent=vk?`This is ${vk.name}'s view. Tap to go back`:"";
+  if(vk)$("#lock").textContent="Grown-ups";return vk}
+function seeKid(){open(`<h2>See what a kid sees</h2><p class="hint">Pick a cousin to look at their phone's view. Taps are real, so it's best just to look.</p><div class="chips">${kids().map(k=>`<button data-pk="${k.id}" style="border:2px solid ${k.color}">${esc(k.name)}</button>`).join("")}</div>`);dlg.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{peek=b.dataset.pk;allCous=moreOn=false;dlg.close();render();scrollTo(0,0)})}
 function render(){
   $("#me").textContent=me?"I'm "+me:"Who are you?";$("#lock").textContent=admin()?"Grown-up phone: on":"Grown-up phone: off";$("#snd").textContent=quiet?"Sound is off":"Sound is on";
-  ["#addKid","#copy","#paste","#goals","#prac","#awb","#sob","#hsb","#sbb","#lock","#jbb","#scb","#chb"].forEach(s=>$(s).disabled=!ready);if(!ready)return;
-  hideTip();const list=kids(),g=cfg().goal;renderJobs();renderNext();renderCrew();const nq=noms().length;$("#nomb").hidden=!nq;$("#nomb").textContent="Grown-ups: "+(nq===1?"1 thing":nq+" things")+" to approve";
+  ["#addKid","#copy","#paste","#goals","#prac","#awb","#sob","#hsb","#sbb","#lock","#jbb","#scb","#chb"].forEach(s=>$(s).disabled=!ready);const vk=setView();if(!ready)return;
+  hideTip();const every=kids(),list=vk?[vk,...(allCous?every.filter(k=>k.id!==vk.id):[])]:every,g=cfg().goal;renderJobs();renderNext();renderCrew();const nq=noms().length;$("#nomb").hidden=!nq||!admin();$("#nomb").textContent="Grown-ups: "+(nq===1?"1 thing":nq+" things")+" to approve";
   const ids=Object.keys(data.stars||{}),fresh=known?ids.filter(i=>!known.has(i)):[];known=new Set(ids);
-  $("#kids").innerHTML=list.map(k=>{const l=starsOf(k.id),n=sum(l),to=g-n,b=balls(k),ord=l.slice().reverse();
+  $("#kids").innerHTML=needPick()?pickHtml():list.map(k=>{const l=starsOf(k.id),n=sum(l),to=g-n,b=balls(k),ord=l.slice().reverse();
     return `<section class="kid" data-kid="${k.id}" style="--c:${k.color}"><div class="top"><button class="face" data-hi aria-label="Spin ${esc(k.name)}'s emblem">${portrait(k)}</button><div><div class="name">${esc(k.name)}</div><div class="prize">${esc(k.treat||"Prize not picked")}</div></div><div class="count" data-count aria-label="${word(n)}">${n}</div></div>
     <div class="bar"><i style="width:${Math.min(100,n/g*100)}%"></i></div><div class="go ${to<=0?"won":""}">${to>0?to+" more to reach "+g:"Prize earned!"+(to<0?` Plus ${-to} extra for the crew.`:"")}</div>
     <div class="sheet">${ord.map(s=>Array.from({length:s.n},()=>`<button class="st n${Math.min(3,s.n)} ${fresh.includes(s.sid)?"pop":""}" ${fresh.includes(s.sid)&&!calm?'style="--d:2s"':""} data-st="${s.sid}" aria-label="${esc(s.note||"A star")}"><svg viewBox="-11 -11 22 22"><path d="${STARP}"/></svg></button>`).join("")).join("")}${waiting(k.id).flatMap(s=>Array.from({length:s.n},()=>`<button class="st wait" data-st="${s.id}" aria-label="Waiting: ${esc(s.note||"A star")}"><svg viewBox="-11 -11 22 22"><path d="${STARP}"/></svg></button>`)).join("")}</div>${waiting(k.id).length?`<div class="key">${word(sum(waiting(k.id)))} waiting for a grown-up (dotted)</div>`:""}
     <div class="row"><button class="gold" data-add="${k.id}">Add stars</button><button class="neon" data-pin="${k.id}">Pinball x${b}</button><button data-log="${k.id}" style="flex:.6">Notes</button></div>${treatsDue(k).length?`<button class="mis tre" data-treat="${k.id}">${treatsDue(k).length>1?treatsDue(k).length+" mystery treats":"Mystery treat"} ready! Tap to open</button>`:""}${missionHtml(k)}${jobLine(k)}</section>`}).join("")||`<div class="empty"><h2>Ready to start</h2><p>This loads the cousins, their prizes and the stars from the first weekend.</p><button class="gold" data-first>Load our stars</button></div>`;
-  if(fresh.length){const by={};fresh.forEach(i=>{const s=data.stars[i];by[s.kid]=(by[s.kid]||0)+s.n});const e=Object.entries(by);if(fresh.length<=10)setTimeout(()=>{if(!dlg.open&&!P)e.forEach(([id,n])=>{const k=kids().find(k=>k.id===id);if(k)starShow(k,n)})},80)}
-  for(const k of list){const n=total(k.id);if(k.id in seen&&seen[k.id]<g&&n>=g)setTimeout(()=>party(k),calm?100:3400);seen[k.id]=n}
+  if(fresh.length){const by={};fresh.forEach(i=>{const s=data.stars[i];by[s.kid]=(by[s.kid]||0)+s.n});const e=Object.entries(by);if(fresh.length<=10)setTimeout(()=>{if(!dlg.open&&!P&&!needPick())e.forEach(([id,n])=>{if(vk&&!allCous&&id!==vk.id)return;const k=kids().find(k=>k.id===id);if(k)starShow(k,n)})},80)}
+  for(const k of every){const n=total(k.id);if(k.id in seen&&seen[k.id]<g&&n>=g)setTimeout(()=>party(k),calm?100:3400);seen[k.id]=n}
 }
 // hover (mouse) or tap (phone) a star to see what it was for
 let tipFor=null;function hideTip(){$("#tip").hidden=true;tipFor=null;document.querySelectorAll(".st.on").forEach(x=>x.classList.remove("on"))}
@@ -282,7 +313,7 @@ const del=p=>ref.update({[p]:demo?DEL:firebase.firestore.FieldValue.delete()}).c
 // every new star comes through here: straight in from a grown-up's phone, otherwise it waits
 function submit(kid,s){const k=kids().find(k=>k.id===kid),id=uid();s={kid,n:1,by:me,at:Date.now(),...s};
   if(admin()&&!s.shout){if(save({stars:{[id]:s}}))setTimeout(()=>toast(`${word(s.n)} for ${k.name}!`,()=>removeStar(id)),calm?0:2900);return}
-  if(save({noms:{[id]:s}}))starShow(k,s.n,{w:s.shout?["NICE EYE!","SPOTTED!","GOOD LOOKING OUT!"]:["ALMOST!","SENT!","FINGERS CROSSED!"],sub:"Waiting for a grown-up",to:"#nomb"})}
+  if(save({noms:{[id]:s}}))starShow(k,s.n,{w:s.shout?["NICE EYE!","SPOTTED!","GOOD LOOKING OUT!"]:["ALMOST!","SENT!","FINGERS CROSSED!"],sub:"Waiting for a grown-up"})}
 function approve(n){const by=kids().find(k=>n.shout&&k.name.toLowerCase()===n.by.toLowerCase()&&k.id!==n.kid),s={kid:n.kid,n:n.n,note:n.note+(n.shout?` (shout-out from ${n.by})`:""),by:n.shout?me:n.by,at:n.at};if(n.mi)s.mi=n.mi;if(n.ch)s.ch=n.ch;if(n.cat)s.cat=n.cat;
   const p={stars:{[n.id]:s}};if(by)p.kids={[by.id]:{bonus:(data.kids[by.id].bonus||0)+1}};if(save(p)){del("noms."+n.id);if(by)setTimeout(()=>toast(`${by.name} gets a bonus pinball for noticing!`),calm?0:3600)}}
 function review(){needAdmin(()=>{const l=noms();if(!l.length)return dlg.close();const cnt={};
@@ -313,7 +344,7 @@ const jobsOf=(p,d)=>CHART.map((c,r)=>({t:c[0],r,note:dutyNote(d,r)})).sort((a,b)
 const whoAmI=()=>people().find(p=>{const a=p.toLowerCase(),m=me.trim().toLowerCase();return m&&(a===m||a.replace("aunt ","")===m||a==="isabella"&&/^(iz|izzy)$/.test(m)||a==="aunt ang"&&m==="angelica")});
 const BELL='<svg class="bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a2 2 0 0 1 2 2c3 1 5 3.500 5 7v5l2 3H3l2-3v-5c0-3.500 2-6 5-7a2 2 0 0 1 2-2Zm-3 18h6a3 3 0 0 1-6 0Z" fill="currentColor"/></svg>';
 function jobLine(k){const l=jobsOf(k.name,iso(new Date())),left=l.filter(x=>!x.x);return l.length?`<button class="job ${left.length?"todo":""}" data-jobs>${left.length?BELL:""}<span><b>${left.length?(left.length===1?"1 toranut job":left.length+" toranut jobs")+" today":"Toranut done today ✓"}</b></span></button>`:""}
-function renderJobs(){const el=$("#duty"),d=iso(new Date()),all=people().map(p=>({p,l:jobsOf(p,d)})).filter(q=>q.l.length),n=all.reduce((a,q)=>a+q.l.filter(x=>!x.x).length,0),mine=whoAmI(),my=mine?jobsOf(mine,d).filter(x=>!x.x):[];if(!all.length){el.hidden=true;$("#jbb").textContent="Toranut";return}
+function renderJobs(){const el=$("#duty"),d=iso(new Date()),all=people().map(p=>({p,l:jobsOf(p,d)})).filter(q=>q.l.length),n=all.reduce((a,q)=>a+q.l.filter(x=>!x.x).length,0),mine=peek?viewKid().name:whoAmI(),my=mine?jobsOf(mine,d).filter(x=>!x.x):[];if(!all.length){el.hidden=true;$("#jbb").textContent="Toranut";return}
   $("#jbb").textContent=n?`Toranut: ${n} to go today`:"Toranut: all done today ✓";
   el.innerHTML=my.length?`<button class="mine" data-jobs style="--c:${pcol(mine)}">${BELL}<span><b>${esc(mine)}, you have ${my.length===1?"a job":my.length+" jobs"} today</b>${my.map(x=>esc(x.t)+(x.note?` (${esc(x.note.toLowerCase())})`:"")).join(", ")}</span></button>`:mine?"":'<button data-whoami class="ask">Who are you? Tap to see your jobs</button>';el.hidden=!el.innerHTML}
 const tabs=a=>`<div class="tabs">${[["day","By day"],["week","Whole week"],["ppl","By person"]].map(([k,t])=>`<button data-tab="${k}" aria-pressed="${k===a}">${t}</button>`).join("")}</div>`;
@@ -610,13 +641,14 @@ $("#pin").addEventListener("pointerdown",e=>{if(e.target.closest("button"))retur
 addEventListener("keydown",e=>{if(!P)return;if(e.key==="ArrowLeft")touches.kl="L";if(e.key==="ArrowRight")touches.kr="R";if(e.key==="Escape")closePin();press()});addEventListener("keyup",e=>{if(e.key==="ArrowLeft")delete touches.kl;if(e.key==="ArrowRight")delete touches.kr;press()});
 function closePin(){P=null;$("#pin").hidden=true;document.body.style.overflow="";render()}$("#pinX").onclick=closePin;
 dlg.addEventListener("click",e=>{if(e.target!==dlg)return;const r=dlg.getBoundingClientRect(),t=dlg.querySelector("textarea");if((e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)&&!(t&&t.value&&!t.readOnly))dlg.close()});
-$("#kids").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.st)return tipFor===b&&e.detail?0:showTip(b);if(b.dataset.mshow){shown[b.dataset.mshow]=1;beep([330,392,523],.08);b.outerHTML=missionHtml(kids().find(k=>k.id===b.dataset.mshow));return}
+$("#kids").onclick=e=>{const b=e.target.closest("button");if(!b)return;if("iam" in b.dataset){if(!b.dataset.iam)return askMe();me=b.dataset.iam;mem.set("me",me);render();scrollTo(0,0);return}if(b.dataset.st)return tipFor===b&&e.detail?0:showTip(b);if(b.dataset.mshow){shown[b.dataset.mshow]=1;beep([330,392,523],.08);b.outerHTML=missionHtml(kids().find(k=>k.id===b.dataset.mshow));return}
   if(b.dataset.mdone){const go=()=>{const k=kids().find(k=>k.id===b.dataset.mdone);if(!missionDone(k))submit(k.id,{n:3,note:"Secret mission: "+missionFor(k),mi:iso(new Date())})};return me?go():askMe(go)}
   if(b.dataset.treat)return openTreat(b.dataset.treat);
   if("jobs" in b.dataset)return jobBoard();if(b.dataset.add)give(b.dataset.add);else if(b.dataset.log)showLog(b.dataset.log);else if(b.dataset.pin)openPin(b.dataset.pin);else if("hi" in b.dataset){b.classList.remove("hi");b.getBoundingClientRect();b.classList.add("hi");beep([392,523,659],.07)}else needAdmin(()=>{const p=parseList(REAL.list,"2026-12-27",true);if(save({kids:p.K,stars:p.S}))toast("Loaded!")})};
 let eggT;const HINT=["","Snap! Tap again...","One more tap..."];$("#title").onclick=()=>{clearTimeout(eggT);const el=$("#title");egg++;if(egg>=3){egg=0;ti=(ti+1)%TITLES.length;renderTitle();if(ti===1){beep([140,110,85,70],.13);rain(20)}else beep([330,440,660])}else{const x=el.querySelector(".sub");if(x)x.textContent=HINT[egg];beep([260+egg*120],.05);eggT=setTimeout(()=>{egg=0;renderTitle()},2500)}el.classList.remove("hit");el.getBoundingClientRect();el.classList.add("hit")};renderTitle();
 $("#goals").onclick=()=>needAdmin(setGoals);$("#prac").onclick=()=>needAdmin(grown);$("#awb").onclick=awards;$("#sob").onclick=shoutOut;$("#hsb").onclick=board;$("#nomb").onclick=review;
 $("#me").onclick=()=>askMe();$("#addKid").onclick=()=>needAdmin(()=>editKid());$("#paste").onclick=()=>needAdmin(pasteList);$("#inv").onclick=invite;$("#sbb").onclick=()=>starBoard();$("#jbb").onclick=()=>jobBoard();$("#scb").onclick=schedBoard;$("#chb").onclick=cheerWall;$("#fin").onclick=finale;$("#duty").onclick=e=>{const b=e.target.closest("button");if(!b)return;if("week" in b.dataset)weekBoard();else if("whoami" in b.dataset)askMe();else jobBoard()};$("#lock").onclick=()=>{if(admin()){mem.set("code","");demoOk=false;render();toast("Locked. New stars from this phone will wait.")}else needAdmin(()=>{render();toast("Unlocked! Stars from this phone count right away.")})};$("#crew").addEventListener("click",e=>{if(e.target.closest("#jarB"))shakeJar()});$("#copy").onclick=copyLog;
+$("#cous").onclick=()=>{allCous=!allCous;render()};$("#more").onclick=()=>{moreOn=!moreOn;setView()};$("#peek").onclick=()=>{peek="";allCous=moreOn=false;render();scrollTo(0,0)};$("#seekid").onclick=seeKid;
 $("#snd").onclick=()=>{quiet=!quiet;mem.set("quiet",quiet?"1":"0");render();beep([660,880])};
 render();
 try{firebase.initializeApp(firebaseConfig);const live=ref=firebase.firestore().collection("starCamp").doc("cousins");
